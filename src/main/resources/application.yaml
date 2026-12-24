@@ -1,0 +1,11 @@
+spring:
+  application:
+    name: payflow
+  datasource:
+    url: jdbc:postgresql://localhost:5433/payflow
+    username: payflow
+    password: payflow
+  jpa:
+    hibernate:
+      ddl-auto: validate
+    open-in-view: false

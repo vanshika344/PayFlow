@@ -16,9 +16,11 @@ public class Payment {
     private Long orderId;
     @Enumerated(EnumType.STRING)
     private Status status;
+    private String idempotencyKey;
 
-    public Payment(Long orderId, Status status) {
+    public Payment(Long orderId, Status status, String idempotencyKey) {
         this.orderId = orderId;
         this.status = status;
+        this.idempotencyKey = idempotencyKey;
     }
 }

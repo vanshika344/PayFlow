@@ -21,27 +21,38 @@ public class PaymentController {
     private final LedgerService ledger;
 
     record Request(boolean success) {}
-
     @PostMapping("/{orderId}/pay")
     @Transactional
-    public Payment pay(@PathVariable Long orderId, @RequestBody Request request) {
-        PaymentOrder order = orders.findForUpdate(orderId)
+    public Payment pay(@PathVariable Long orderId,
+                       @RequestHeader("Idempotency-Key") String key,
+                       @RequestBody Request request) {
+        PaymentOrder order = orders.findForUpdate(orderId) // lock first
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND));
+        Payment.Status wanted = request.success()
+                ? Payment.Status.SUCCESS : Payment.Status.FAILED;
+
+        var previous = payments.findByIdempotencyKey(key);
+        if (previous.isPresent()) {
+            Payment p = previous.get();
+            if (!p.getOrderId().equals(orderId) || p.getStatus() != wanted)
+                throw new ResponseStatusException(HttpStatus.CONFLICT,
+                        "Key already used for a different request");
+            return p; // retry: same answer, no new charge
+        }
+
         if (order.getStatus() == PaymentOrder.Status.PAID)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order already paid");
 
         if (!request.success()) {
             order.markFailed();
-            return payments.save(new Payment(orderId, Payment.Status.FAILED));
+        } else {
+            Long cashId = accounts.findByName("PayFlow Gateway Cash").orElseThrow().getId();
+            Long merchantAccountId = merchants.findById(order.getMerchantId())
+                    .orElseThrow().getAccountId();
+            ledger.post("order-" + orderId, "Payment for order " + orderId,
+                    cashId, merchantAccountId, order.getAmount());
+            order.markPaid();
         }
-
-        Long cashId = accounts.findByName("PayFlow Gateway Cash").orElseThrow().getId();
-        Long merchantAccountId = merchants.findById(order.getMerchantId())
-                .orElseThrow().getAccountId();
-
-        ledger.post("order-" + orderId, "Payment for order " + orderId,
-                cashId, merchantAccountId, order.getAmount());
-        order.markPaid();
-        return payments.save(new Payment(orderId, Payment.Status.SUCCESS));
+        return payments.save(new Payment(orderId, wanted, key));
     }
 }

@@ -27,6 +27,7 @@
 		<url/>
 	</scm>
 	<properties>
+		<argLine>-Duser.timezone=UTC</argLine>
 		<java.version>21</java.version>
 	</properties>
 	<dependencies>

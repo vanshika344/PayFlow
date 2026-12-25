@@ -24,4 +24,6 @@ public class PaymentOrder {
         this.amount = amount;
         this.receipt = receipt;
     }
+    public void markPaid() { status = Status.PAID; }
+    public void markFailed() { status = Status.FAILED; }
 }

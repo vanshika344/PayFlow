@@ -8,7 +8,7 @@ import lombok.*;
 @NoArgsConstructor
 public class PaymentOrder {
 
-    public enum Status { CREATED, PAID, FAILED }
+    public enum Status { CREATED, PAID, FAILED , REFUNDED}
 
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
@@ -26,4 +26,5 @@ public class PaymentOrder {
     }
     public void markPaid() { status = Status.PAID; }
     public void markFailed() { status = Status.FAILED; }
+    public void markRefunded() { status = Status.REFUNDED; }
 }

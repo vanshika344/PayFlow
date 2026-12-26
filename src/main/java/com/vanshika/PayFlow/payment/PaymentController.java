@@ -40,7 +40,7 @@ public class PaymentController {
             return p; // retry: same answer, no new charge
         }
 
-        if (order.getStatus() == PaymentOrder.Status.PAID)
+        if (order.getStatus() == PaymentOrder.Status.PAID || order.getStatus() == PaymentOrder.Status.REFUNDED)
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Order already paid");
 
         if (!request.success()) {

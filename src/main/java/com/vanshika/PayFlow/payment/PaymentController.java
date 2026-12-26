@@ -1,5 +1,5 @@
 package com.vanshika.PayFlow.payment;
-
+import com.vanshika.PayFlow.webhook.OutboxService;
 import com.vanshika.PayFlow.Order.*;
 import com.vanshika.PayFlow.ledger.*;
 import com.vanshika.PayFlow.merchant.MerchantRepository;
@@ -14,6 +14,7 @@ import org.springframework.web.server.ResponseStatusException;
 @RequiredArgsConstructor
 public class PaymentController {
 
+    private final OutboxService outbox;
     private final OrderRepository orders;
     private final PaymentRepository payments;
     private final MerchantRepository merchants;
@@ -52,6 +53,7 @@ public class PaymentController {
             ledger.post("order-" + orderId, "Payment for order " + orderId,
                     cashId, merchantAccountId, order.getAmount());
             order.markPaid();
+            outbox.publish(order.getMerchantId(), "payment.success", orderId, order.getAmount());
         }
         return payments.save(new Payment(orderId, wanted, key));
     }

@@ -26,6 +26,22 @@ public class MerchantController {
                    @NotBlank @Email @Size(max = 150) String email) {}
     record Response(Long id, String name, String apiKey) {}
 
+    record WebhookRequest(@NotBlank @Size(max = 300) @Pattern(regexp = "https?://.+") String url) {}
+    record WebhookResponse(String url, String secret) {}
+
+    @PutMapping("/webhook")
+    @Transactional
+    public WebhookResponse setWebhook(@RequestHeader("X-API-Key") String apiKey,
+                                      @Valid @RequestBody WebhookRequest request) {
+        Merchant merchant = merchants.findByApiKeyHash(hash(apiKey))
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.UNAUTHORIZED));
+        byte[] random = new byte[32];
+        new SecureRandom().nextBytes(random);
+        String secret = "whsec_" + Base64.getUrlEncoder().withoutPadding().encodeToString(random);
+        merchant.setWebhook(request.url(), secret);
+        return new WebhookResponse(request.url(), secret);
+    }
+
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional

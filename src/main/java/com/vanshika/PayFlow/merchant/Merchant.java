@@ -15,6 +15,13 @@ public class Merchant {
     private String email;
     private String apiKeyHash;
     private Long accountId;
+    private String webhookUrl;
+    private String webhookSecret;
+
+    public void setWebhook(String url, String secret) {
+        this.webhookUrl = url;
+        this.webhookSecret = secret;
+    }
 
     public Merchant(String name, String email, String apiKeyHash, Long accountId) {
         this.name = name;

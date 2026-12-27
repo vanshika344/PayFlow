@@ -26,4 +26,13 @@ public class OutboxEvent {
         this.eventType = eventType;
         this.payload = payload;
     }
+    public void markSent() { attempts++; status = Status.SENT; }
+
+    public void markAttemptFailed() {
+        attempts++;
+        if (attempts >= 5) status = Status.FAILED;
+        else nextAttemptAt = Instant.now().plusSeconds(10L << (attempts - 1)); // 10, 20, 40, 80 s
+    }
+
+    public void giveUp() { status = Status.FAILED; }
 }
